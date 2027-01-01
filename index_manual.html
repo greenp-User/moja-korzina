@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827"><title>Моя корзина</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif}*{box-sizing:border-box}
+body{margin:0;background:#111827;color:#f9fafb;padding:20px 16px 40px}main{max-width:520px;margin:0 auto}
+h1{font-size:28px;margin:8px 0 4px}.sub{color:#9ca3af;margin:0 0 22px}
+.total{background:#1f2937;border:1px solid #374151;border-radius:20px;padding:20px;margin:18px 0}
+.total small{color:#9ca3af;font-size:14px}#sum{font-size:42px;font-weight:800;letter-spacing:-1px;margin-top:3px}
+.entry{display:flex;gap:10px}input{min-width:0;flex:1;background:#1f2937;color:#fff;border:1px solid #4b5563;border-radius:14px;padding:15px;font:600 19px system-ui}
+button{border:0;border-radius:14px;padding:14px 17px;font:700 16px system-ui;cursor:pointer}
+.primary{background:#22c55e;color:#052e16}.secondary{background:#374151;color:#f9fafb}.danger{background:#7f1d1d;color:#fee2e2}
+#status{min-height:22px;color:#cbd5e1;margin:12px 2px}.actions{display:flex;gap:10px;margin:18px 0}.actions button{flex:1}
+ul{list-style:none;padding:0;margin:12px 0}li{display:flex;align-items:center;justify-content:space-between;padding:14px 4px;border-bottom:1px solid #374151;font-size:18px}
+li button{padding:7px 11px;margin-left:10px}.hint{color:#9ca3af;font-size:13px;line-height:1.45;margin-top:14px}
+</style></head><body><main>
+<h1>Моя корзина</h1><p class="sub">Вводи цену каждого товара — сумма посчитается автоматически</p>
+<section class="total"><small>ИТОГО</small><div id="sum">0.00</div></section>
+<form id="priceForm" autocomplete="off"><div class="entry">
+<input id="priceInput" type="text" inputmode="decimal" placeholder="Цена, например 94,99" aria-label="Цена товара">
+<button class="primary" type="submit">Добавить</button></div></form>
+<div id="status" role="status">Введи цену и нажми «Добавить»</div><ul id="items"></ul>
+<div class="actions"><button class="secondary" id="undoBtn" type="button">Отменить последнее</button><button class="danger" id="clearBtn" type="button">Очистить</button></div>
+<p class="hint">Цены и корзина сохраняются на этом устройстве. Камеру временно убрали: прежнее распознавание работало слишком медленно и ненадёжно.</p>
+</main><script>
+(() => {
+ const $=id=>document.getElementById(id), input=$('priceInput'), list=$('items'), sum=$('sum'), status=$('status');
+ let items=[]; try{const saved=JSON.parse(localStorage.getItem('moja-korzina-items')||'[]');if(Array.isArray(saved))items=saved.filter(x=>x&&Number.isFinite(Number(x.price))&&Number(x.price)>0).map(x=>({price:Number(x.price)}));}catch{}
+ const fmt=n=>Number(n).toFixed(2);
+ function render(){sum.textContent=fmt(items.reduce((a,b)=>a+b.price,0));list.replaceChildren();items.forEach((item,i)=>{const li=document.createElement('li'),v=document.createElement('span'),b=document.createElement('button');v.textContent=fmt(item.price);b.type='button';b.className='secondary';b.textContent='Удалить';b.onclick=()=>{items.splice(i,1);save();status.textContent='Позиция удалена';};li.append(v,b);list.append(li);});}
+ function save(){try{localStorage.setItem('moja-korzina-items',JSON.stringify(items));}catch{}render();}
+ $('priceForm').onsubmit=e=>{e.preventDefault();const raw=input.value.trim().replace(/\s/g,'').replace(',','.');if(!/^\d+(?:\.\d{1,2})?$/.test(raw)){status.textContent='Введи цену цифрами, например 94,99';input.focus();return;}const price=Number(raw);if(!Number.isFinite(price)||price<=0||price>1000000){status.textContent='Проверь цену';input.focus();return;}items.push({price});save();input.value='';input.focus();status.textContent='Добавлено: '+fmt(price);};
+ $('undoBtn').onclick=()=>{if(!items.length){status.textContent='Корзина уже пустая';return;}const x=items.pop();save();status.textContent='Убрано: '+fmt(x.price);};
+ $('clearBtn').onclick=()=>{if(items.length&&confirm('Очистить всю корзину?')){items=[];save();status.textContent='Корзина очищена';}};
+ render();
+})();
+</script></body></html>
